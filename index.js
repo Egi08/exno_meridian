@@ -304,16 +304,47 @@ export async function runManagementCycle({ silent = false } = {}) {
     mgmtReport = reportLines.join("\n\n") +
       `\n\nSummary: 💼 ${positions.length} positions | ${cur}${totalValue.toFixed(4)} | fees: ${cur}${totalUnclaimed.toFixed(4)} | ${actionSummary}`;
 
-    // ── Call LLM only if action needed ──────────────────────────────
-    const actionPositions = positionData.filter(p => {
+    // ── Deterministic execution: hard CLOSES run in JS, NOT via LLM ──
+    // Stop-loss / trailing / OOR / low-yield closes are SAFETY-CRITICAL and must fire even
+    // when the LLM router is down (502/500). Previously every action was executed via
+    // agentLoop(), so an LLM outage during a market dump would leave positions open past
+    // their stop loss (the cycle threw and was caught at the bottom, closing nothing).
+    // Execute CLOSE directly here; the LLM only handles CLAIM/INSTRUCTION (non-critical).
+    const closeActions = [];
+    const llmActions = [];
+    for (const p of positionData) {
       const a = actionMap.get(p.position);
-      return a.action !== "STAY";
-    });
+      if (a.action === "CLOSE") closeActions.push(p);
+      else if (a.action === "CLAIM" || a.action === "INSTRUCTION") llmActions.push(p);
+    }
 
-    if (actionPositions.length > 0) {
-      log("cron", `Management: ${actionPositions.length} action(s) needed — invoking LLM [model: ${config.llm.managementModel}]`);
+    if (closeActions.length > 0) {
+      log("cron", `Management: ${closeActions.length} deterministic CLOSE(s) — executing in JS (LLM-independent)`);
+      const closeResults = [];
+      for (const p of closeActions) {
+        const a = actionMap.get(p.position);
+        try {
+          const result = await closePosition({ position_address: p.position, reason: a.reason });
+          if (result?.success) {
+            closeResults.push(`${p.pair}: ✅ closed — ${a.reason}`);
+            log("cron", `[deterministic close] ${p.pair} closed: ${a.reason}`);
+          } else {
+            closeResults.push(`${p.pair}: ⚠️ close FAILED (${result?.error || "unknown"})`);
+            log("cron_error", `[deterministic close] ${p.pair} failed: ${result?.error || "unknown"}`);
+          }
+        } catch (e) {
+          closeResults.push(`${p.pair}: ⚠️ close ERROR (${e.message})`);
+          log("cron_error", `[deterministic close] ${p.pair} threw: ${e.message}`);
+        }
+      }
+      mgmtReport += `\n\n${closeResults.join("\n")}`;
+    }
 
-      const actionBlocks = actionPositions.map((p) => {
+    // ── Call LLM only for CLAIM / INSTRUCTION (non-safety-critical) ──
+    if (llmActions.length > 0) {
+      log("cron", `Management: ${llmActions.length} claim/instruction action(s) — invoking LLM [model: ${config.llm.managementModel}]`);
+
+      const actionBlocks = llmActions.map((p) => {
         const act = actionMap.get(p.position);
         return [
           `POSITION: ${p.pair} (${p.position})`,
@@ -326,17 +357,15 @@ export async function runManagementCycle({ silent = false } = {}) {
       }).join("\n\n");
 
       const { content } = await agentLoop(`
-MANAGEMENT ACTION REQUIRED — ${actionPositions.length} position(s)
+MANAGEMENT ACTION REQUIRED — ${llmActions.length} position(s)
 
 ${actionBlocks}
 
 RULES:
-- CLOSE: call close_position only — it handles fee claiming internally, do NOT call claim_fees first
 - CLAIM: call claim_fees with position address
 - INSTRUCTION: evaluate the instruction condition. If met → close_position. If not → HOLD, do nothing.
-- ⚡ exit alerts: close immediately, no exceptions
 
-Execute the required actions. Do NOT re-evaluate CLOSE/CLAIM — rules already applied. Just execute.
+Execute the required actions. Do NOT re-evaluate — rules already applied. Just execute.
 After executing, write a brief one-line result per position.
       `, config.llm.maxSteps, [], "MANAGER", config.llm.managementModel, 2048, {
         onToolStart: async ({ name }) => { await liveMessage?.toolStart(name); },
@@ -907,7 +936,10 @@ function getDeterministicCloseRule(position, managementConfig) {
   if (!pnlSuspect && position.pnl_pct != null && position.pnl_pct <= managementConfig.stopLossPct) {
     return { action: "CLOSE", rule: 1, reason: "stop loss" };
   }
-  if (!pnlSuspect && position.pnl_pct != null && position.pnl_pct >= managementConfig.takeProfitPct) {
+  // Uncapped-runner: when trailing TP is enabled it manages exits dynamically (tightening
+  // giveback as the peak grows), so a fixed hard TP cap would defeat letting winners run.
+  // Only apply the fixed cap when trailing is OFF.
+  if (!pnlSuspect && !managementConfig.trailingTakeProfit && position.pnl_pct != null && position.pnl_pct >= managementConfig.takeProfitPct) {
     return { action: "CLOSE", rule: 2, reason: "take profit" };
   }
   if (

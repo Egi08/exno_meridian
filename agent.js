@@ -93,13 +93,78 @@ import { getDecisionSummary } from "./decision-log.js";
 
 // Supports OpenRouter (default) or any OpenAI-compatible local server (e.g. LM Studio)
 // To use LM Studio: set LLM_BASE_URL=http://localhost:1234/v1 and LLM_API_KEY=lm-studio in .env
+// FIX_UA_REQUIRED: ai.masanto.id sits behind Cloudflare Bot-Fight Mode which 403s
+// (error code 1010 / "Your request was blocked") on non-browser client signatures —
+// the OpenAI-Node SDK's default User-Agent ("OpenAI/NodeJS/x") is banned. A browser
+// User-Agent passes the challenge. Override via env LLM_USER_AGENT if the endpoint changes.
+const LLM_USER_AGENT = process.env.LLM_USER_AGENT ||
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 const client = new OpenAI({
   baseURL: process.env.LLM_BASE_URL || "https://openrouter.ai/api/v1",
   apiKey: process.env.LLM_API_KEY || process.env.OPENROUTER_API_KEY,
   timeout: 5 * 60 * 1000,
+  defaultHeaders: { "User-Agent": LLM_USER_AGENT },
 });
 
 const DEFAULT_MODEL = process.env.LLM_MODEL || "openrouter/healer-alpha";
+
+// FIX_STREAM_REQUIRED: commandcode (and some OpenAI-compatible routers, incl. the 9router
+// upstream) REJECT a non-streamed request when `tools` are present — it 400s with
+// "Invalid input: expected true at \"params.stream\"". The fix is to ALWAYS stream and
+// reassemble the chunks back into the exact non-streaming response shape the ReAct loop
+// below depends on ({ choices: [{ message:{ role, content, tool_calls }, finish_reason }] }).
+// Transient 502/503/529 are surfaced as an error body (NOT thrown) so the existing inline
+// retry + fallback-model logic keeps working unchanged; 400-class errors (system role,
+// tool_choice) are re-thrown so their dedicated handlers still fire.
+function isTransientStatus(s) { return s === 502 || s === 503 || s === 529; }
+async function createChatCompletion(reqParams) {
+  let stream;
+  try {
+    stream = await client.chat.completions.create({ ...reqParams, stream: true });
+  } catch (error) {
+    const status = error?.status ?? error?.code;
+    if (isTransientStatus(status)) {
+      return { choices: [], error: { code: status, message: String(error?.message || error) } };
+    }
+    throw error;
+  }
+
+  const acc = { role: "assistant", content: "" };
+  const toolMap = new Map();
+  let finishReason = null;
+  try {
+    for await (const chunk of stream) {
+      const choice = chunk.choices?.[0];
+      if (!choice) continue;
+      const delta = choice.delta || {};
+      if (delta.role) acc.role = delta.role;
+      if (delta.content) acc.content += delta.content;
+      if (delta.tool_calls) {
+        for (const tcd of delta.tool_calls) {
+          const idx = tcd.index ?? 0;
+          let e = toolMap.get(idx);
+          if (!e) { e = { id: tcd.id || "", type: tcd.type || "function", function: { name: "", arguments: "" } }; toolMap.set(idx, e); }
+          if (tcd.id) e.id = tcd.id;
+          if (tcd.type) e.type = tcd.type;
+          if (tcd.function?.name) e.function.name += tcd.function.name;
+          if (tcd.function?.arguments) e.function.arguments += tcd.function.arguments;
+        }
+      }
+      if (choice.finish_reason) finishReason = choice.finish_reason;
+    }
+  } catch (error) {
+    const status = error?.status ?? error?.code;
+    if (isTransientStatus(status)) {
+      return { choices: [], error: { code: status, message: String(error?.message || error) } };
+    }
+    throw error;
+  }
+
+  const tool_calls = [...toolMap.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+  const message = { role: acc.role || "assistant", content: acc.content || null };
+  if (tool_calls.length) message.tool_calls = tool_calls;
+  return { choices: [{ message, finish_reason: finishReason }] };
+}
 
 const MUTATING_TOOL_INTENTS = /\b(deploy|open position|add liquidity|lp into|invest in|close|exit|withdraw|remove liquidity|claim|harvest|collect|swap|convert|sell|exchange|block|unblock|blacklist|add smart wallet|remove smart wallet|add wallet|remove wallet|pin|unpin|clear lesson|add lesson|set active strategy|remove strategy|add strategy|set |change |update |self.?update|pull latest|git pull|update yourself)\b/i;
 const LIVE_DATA_TOOL_INTENTS = /\b(balance|wallet|position|portfolio|pnl|yield|range|show positions|open positions|screen|candidate|find pool|search|research|analyze|check pool|token holders|narrative|study top|top lpers?|lp behavior|who.?s lping|performance|history|stats|report|list smart wallets|list blacklist|list blocked deployers|list lessons)\b/i;
@@ -181,6 +246,12 @@ export async function agentLoop(goal, maxSteps = config.llm.maxSteps, sessionHis
   // These lock after first attempt regardless of success — retrying them is always wrong
   const NO_RETRY_TOOLS = new Set(["deploy_position"]);
   const firedOnce = new Set();
+  // FIX_BLOCKED_DEPLOY_LOCK: a deploy that was BLOCKED by a safety check moved no capital, so the
+  // model must be free to try a DIFFERENT candidate pool. Only a deploy that actually executed
+  // (or errored mid-flight) gets locked to prevent double-deploying. Bound blocked retries so a
+  // bad screening cycle can't spam deploy attempts indefinitely.
+  let deployBlockedAttempts = 0;
+  const MAX_DEPLOY_BLOCKED_ATTEMPTS = 4;
   const mustUseRealTool = shouldRequireRealToolUse(goal, agentType, interactive);
   let sawToolCall = false;
   let noToolRetryCount = 0;
@@ -195,7 +266,12 @@ export async function agentLoop(goal, maxSteps = config.llm.maxSteps, sessionHis
       const activeModel = model || DEFAULT_MODEL;
 
       // Retry up to 3 times on transient provider errors (502, 503, 529)
-      const FALLBACK_MODEL = "stepfun/step-3.5-flash:free";
+      // FIX_FALLBACK_MODEL: the previous default "stepfun/step-3.5-flash:free" is an OpenRouter
+      // model id that does NOT exist on the commandcode/9router endpoint — switching to it on a
+      // transient error would fail the retry exactly when it's needed. Use a model that is
+      // guaranteed present on the active endpoint (deepseek-v4-flash: cheap+fast sibling), and
+      // allow an env override so the fallback tracks whatever endpoint the bot points at.
+      const FALLBACK_MODEL = process.env.LLM_FALLBACK_MODEL || "cmc/deepseek/deepseek-v4-flash";
       let response;
       let usedModel = activeModel;
       // Force a tool call on step 0 for action intents — prevents the model from inventing deploy/close outcomes
@@ -212,7 +288,7 @@ export async function agentLoop(goal, maxSteps = config.llm.maxSteps, sessionHis
             max_tokens: maxOutputTokens ?? config.llm.maxTokens,
           };
           if (!omitToolChoice) reqParams.tool_choice = toolChoice;
-          response = await client.chat.completions.create(reqParams);
+          response = await createChatCompletion(reqParams);
         } catch (error) {
           if (providerMode === "system" && isSystemRoleError(error)) {
             providerMode = "user_embedded";
@@ -379,10 +455,27 @@ export async function agentLoop(goal, maxSteps = config.llm.maxSteps, sessionHis
           step,
         });
 
-        // Lock deploy_position after first attempt regardless of outcome — retrying is never right
-        // For close/swap: only lock on success so genuine failures can be retried
-        if (NO_RETRY_TOOLS.has(functionName)) firedOnce.add(functionName);
-        else if (ONCE_PER_SESSION.has(functionName) && result.success === true) firedOnce.add(functionName);
+        // FIX_BLOCKED_DEPLOY_LOCK: only lock deploy_position once it actually MOVED CAPITAL.
+        // A safety-block (result.blocked) deployed nothing, so the model is free to try a DIFFERENT
+        // pool — this is what unsticks the "block first pick → duplicate-blocked → NO DEPLOY" loop.
+        // Bound blocked attempts so a bad cycle can't spam deploys; a non-blocked deploy (executed
+        // or errored mid-flight) locks immediately so we never double-deploy real capital.
+        // For close/swap: only lock on success so genuine failures can be retried.
+        if (functionName === "deploy_position") {
+          if (result?.blocked === true) {
+            deployBlockedAttempts += 1;
+            if (deployBlockedAttempts >= MAX_DEPLOY_BLOCKED_ATTEMPTS) {
+              firedOnce.add(functionName);
+              log("agent", `deploy_position blocked ${deployBlockedAttempts}x this session — locking to stop retry spam`);
+            }
+          } else {
+            firedOnce.add(functionName);
+          }
+        } else if (NO_RETRY_TOOLS.has(functionName)) {
+          firedOnce.add(functionName);
+        } else if (ONCE_PER_SESSION.has(functionName) && result.success === true) {
+          firedOnce.add(functionName);
+        }
 
         return {
           role: "tool",

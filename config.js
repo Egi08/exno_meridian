@@ -167,6 +167,10 @@ export const config = {
 
   // ─── HiveMind ─────────────────────────
   hiveMind: {
+    // Explicit kill switch: when hiveMindEnabled is false, HiveMind is fully off regardless of
+    // the hardcoded default url/apiKey fallbacks below (which otherwise make it look "on" and
+    // spam "Invalid HiveMind API key" on every heartbeat). Defaults to true to preserve prior behavior.
+    enabled: u.hiveMindEnabled !== false,
     url: nonEmptyString(u.hiveMindUrl, DEFAULT_HIVEMIND_URL),
     apiKey: nonEmptyString(u.hiveMindApiKey, process.env.HIVEMIND_API_KEY, DEFAULT_HIVEMIND_API_KEY),
     agentId: u.agentId ?? null,
@@ -225,7 +229,12 @@ export function computeDeployAmount(walletSol) {
   const deployable = Math.max(0, walletSol - reserve);
   const dynamic    = deployable * pct;
   const result     = Math.min(ceil, Math.max(floor, dynamic));
-  return parseFloat(result.toFixed(2));
+  const rounded    = parseFloat(result.toFixed(2));
+  // FIX_DEPLOY_FLOOR_ROUNDING: toFixed(2) can round a >2-decimal floor (e.g. deployAmountSol
+  // 0.2037) DOWN to 0.20 — which the executor's own minDeploy guard (=deployAmountSol) then
+  // REJECTS, wasting the first deploy_position attempt every screening cycle. Never return
+  // below the configured floor.
+  return rounded >= floor ? rounded : parseFloat(floor.toFixed(4));
 }
 
 /**
