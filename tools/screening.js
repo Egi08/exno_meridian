@@ -117,6 +117,9 @@ function getRawPoolScreeningRejectReason(pool, s) {
   if (!isUsableVolatility(volatility)) {
     return `volatility ${volatility ?? "unknown"} is unusable`;
   }
+  if (s.maxVolatility != null && volatility > s.maxVolatility) {
+    return `volatility ${volatility} above maxVolatility ${s.maxVolatility}`;
+  }
   if (baseOrganic == null || baseOrganic < s.minOrganic) {
     return `base organic ${baseOrganic ?? "unknown"} below minOrganic ${s.minOrganic}`;
   }
@@ -574,6 +577,11 @@ export async function getTopCandidates({ limit = 10 } = {}) {
       }
       if (!isUsableVolatility(p.volatility)) {
         pushFilteredReason(filteredOut, p, `volatility ${p.volatility ?? "unknown"} is unusable`);
+        return false;
+      }
+      const maxVolatility = Number(config.screening.maxVolatility);
+      if (Number.isFinite(maxVolatility) && maxVolatility > 0 && Number.isFinite(p.volatility) && p.volatility > maxVolatility) {
+        pushFilteredReason(filteredOut, p, `volatility ${p.volatility} above maxVolatility ${maxVolatility}`);
         return false;
       }
       if (occupiedPools.has(p.pool)) {

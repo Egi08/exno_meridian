@@ -129,7 +129,7 @@ async function createChatCompletion(reqParams) {
     throw error;
   }
 
-  const acc = { role: "assistant", content: "" };
+  const acc = { role: "assistant", content: "", reasoning_content: "" };
   const toolMap = new Map();
   let finishReason = null;
   try {
@@ -139,6 +139,7 @@ async function createChatCompletion(reqParams) {
       const delta = choice.delta || {};
       if (delta.role) acc.role = delta.role;
       if (delta.content) acc.content += delta.content;
+      if (delta.reasoning_content) acc.reasoning_content += delta.reasoning_content;
       if (delta.tool_calls) {
         for (const tcd of delta.tool_calls) {
           const idx = tcd.index ?? 0;
@@ -162,6 +163,7 @@ async function createChatCompletion(reqParams) {
 
   const tool_calls = [...toolMap.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
   const message = { role: acc.role || "assistant", content: acc.content || null };
+  if (acc.reasoning_content) message.reasoning_content = acc.reasoning_content;
   if (tool_calls.length) message.tool_calls = tool_calls;
   return { choices: [{ message, finish_reason: finishReason }] };
 }
@@ -286,6 +288,7 @@ export async function agentLoop(goal, maxSteps = config.llm.maxSteps, sessionHis
             tools: getToolsForRole(agentType, goal),
             temperature: config.llm.temperature,
             max_tokens: maxOutputTokens ?? config.llm.maxTokens,
+            reasoning_effort: "low",
           };
           if (!omitToolChoice) reqParams.tool_choice = toolChoice;
           response = await createChatCompletion(reqParams);
@@ -359,9 +362,15 @@ export async function agentLoop(goal, maxSteps = config.llm.maxSteps, sessionHis
       if (!msg.tool_calls || msg.tool_calls.length === 0) {
         // Hermes sometimes returns null content — pop the empty message and retry once
         if (!msg.content) {
-          messages.pop(); // remove the empty assistant message
-          log("agent", "Empty response, retrying...");
-          continue;
+          // If reasoning model returned reasoning but no content, use reasoning as content
+          if (msg.reasoning_content && msg.reasoning_content.length > 20) {
+            log("agent", `Using reasoning_content as response (${msg.reasoning_content.length} chars)`);
+            msg.content = msg.reasoning_content;
+          } else {
+            messages.pop(); // remove the empty assistant message
+            log("agent", "Empty response, retrying...");
+            continue;
+          }
         }
         if (mustUseRealTool && !sawToolCall) {
           noToolRetryCount += 1;

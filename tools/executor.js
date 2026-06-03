@@ -595,18 +595,6 @@ export async function executeTool(name, args) {
     }
   }
 
-  // ─── Pre-deploy: enforce bins_above ratio ──
-  if (name === "deploy_position") {
-    const binsBelow = Number(args.bins_below) || 0;
-    const binsAbove = Number(args.bins_above) || 0;
-    if (binsBelow > 0 && binsAbove === 0) {
-      const ratio = config.strategy?.binsAboveRatio ?? 0.4;
-      const newAbove = Math.max(5, Math.round(binsBelow * ratio));
-      args.bins_above = newAbove;
-      log("executor", `Pre-deploy: forced bins_above=${newAbove} (${ratio*100}% of ${binsBelow}) — was 0`);
-    }
-  }
-
   // ─── Pre-close: claim unclaimed fees ──────
   if (name === "close_position" && (args.position_address || args.pool_address)) {
     try {
@@ -800,16 +788,7 @@ async function runSafetyChecks(name, args) {
           reason: `bins_below ${args.bins_below ?? "missing"} is below minimum ${minBinsBelow}. Refusing 1-bin/tiny-range deploy.`,
         };
       }
-      if (
-        isSingleSidedSol &&
-        args.upside_pct == null &&
-        (!Number.isFinite(requestedBinsAbove) || !Number.isInteger(requestedBinsAbove) || requestedBinsAbove !== 0)
-      ) {
-        return {
-          pass: false,
-          reason: "Single-side SOL deploy must use bins_above=0.",
-        };
-      }
+      // bins_above=0 check REMOVED — we now use binsAboveRatio for upside coverage
 
       // Check position count limit + duplicate pool guard — force fresh scan to avoid stale cache
       const positions = await getMyPositions({ force: true });

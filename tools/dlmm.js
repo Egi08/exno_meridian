@@ -10,6 +10,7 @@ import {
   VersionedTransaction,
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
+import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
 import BN from "bn.js";
 import bs58 from "bs58";
 import { config, computeDeployAmount, MIN_SAFE_BINS_BELOW } from "../config.js";
@@ -1760,6 +1761,75 @@ export async function claimFees({ position_address }) {
 }
 
 // ─── Close Position ────────────────────────────────────────────
+
+
+// ─── Dust Cleanup Function ────────────────────────────────────
+async function cleanupDustTokens(wallet) {
+  const SOL_MINT = "So11111111111111111111111111111111111111112";
+  const connection = getConnection();
+  const dustTokens = [];
+  
+  try {
+    // Get all token accounts
+    const tokenAccounts = await connection.getTokenAccountsByOwner(
+      wallet.publicKey,
+      { programId: TOKEN_PROGRAM_ID }
+    );
+    
+    for (const { pubkey, account } of tokenAccounts.value) {
+      const data = account.data;
+      const amount = data.readBigUInt64LE(64);
+      const decimals = data[44];
+      const mint = new PublicKey(data.slice(0, 32));
+      const balance = Number(amount) / Math.pow(10, decimals);
+      
+      // Consider tokens with balance > 0.001 as dust to clean
+      if (balance > 0.001 && mint.toString() !== SOL_MINT) {
+        dustTokens.push({
+          mint: mint.toString(),
+          balance: balance,
+          decimals: decimals,
+        });
+      }
+    }
+    
+    if (dustTokens.length === 0) {
+      log("dust", "No dust tokens found");
+      return { cleaned: 0, total_sol: 0 };
+    }
+    
+    log("dust", `Found ${dustTokens.length} dust token(s) to clean`);
+    let totalSolReceived = 0;
+    
+    for (const token of dustTokens) {
+      try {
+        log("dust", `Swapping ${token.balance.toFixed(6)} of ${token.mint.slice(0, 8)}...`);
+        const result = await swapToken({
+          input_mint: token.mint,
+          output_mint: SOL_MINT,
+          amount: token.balance,
+        });
+        
+        if (result.success) {
+          totalSolReceived += result.output_amount || 0;
+          log("dust", `Swapped ${token.mint.slice(0, 8)} → SOL`);
+        } else {
+          log("dust_warn", `Failed to swap ${token.mint.slice(0, 8)}: ${result.error}`);
+        }
+      } catch (e) {
+        log("dust_warn", `Dust swap failed for ${token.mint.slice(0, 8)}: ${e.message}`);
+      }
+    }
+    
+    log("dust", `Dust cleanup complete: ${dustTokens.length} tokens swapped, ~${totalSolReceived.toFixed(6)} SOL received`);
+    return { cleaned: dustTokens.length, total_sol: totalSolReceived };
+    
+  } catch (e) {
+    log("dust_warn", `Dust cleanup failed: ${e.message}`);
+    return { cleaned: 0, total_sol: 0, error: e.message };
+  }
+}
+
 export async function closePosition({ position_address, reason }) {
   position_address = normalizeMint(position_address);
   if (process.env.DRY_RUN === "true") {
@@ -1948,6 +2018,17 @@ export async function closePosition({ position_address, reason }) {
       }
 
       recordClose(position_address, reason || "agent decision");
+    
+    // Clean up dust tokens after close
+    try {
+      log("close", "Starting dust cleanup...");
+      const dustResult = await cleanupDustTokens(wallet);
+      if (dustResult.cleaned > 0) {
+        log("close", `Dust cleanup: ${dustResult.cleaned} token(s) swapped → ~${dustResult.total_sol.toFixed(6)} SOL`);
+      }
+    } catch (e) {
+      log("close_warn", `Dust cleanup failed (non-critical): ${e.message}`);
+    }
 
       if (tracked) {
         const deployedAt = new Date(tracked.deployed_at).getTime();
@@ -2189,6 +2270,17 @@ export async function closePosition({ position_address, reason }) {
     }
 
     recordClose(position_address, reason || "agent decision");
+    
+    // Clean up dust tokens after close
+    try {
+      log("close", "Starting dust cleanup...");
+      const dustResult = await cleanupDustTokens(wallet);
+      if (dustResult.cleaned > 0) {
+        log("close", `Dust cleanup: ${dustResult.cleaned} token(s) swapped → ~${dustResult.total_sol.toFixed(6)} SOL`);
+      }
+    } catch (e) {
+      log("close_warn", `Dust cleanup failed (non-critical): ${e.message}`);
+    }
 
     // Record performance for learning
     if (tracked) {

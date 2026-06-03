@@ -185,6 +185,24 @@ export function recordPoolDeploy(poolAddress, deployData) {
     }
   }
 
+  // Loss cooldown — if last deploy was a loss, set cooldown
+  const lastDeploy = entry.deploys.length > 0 ? entry.deploys[entry.deploys.length - 1] : null;
+  if (lastDeploy && lastDeploy.pnl_pct != null && lastDeploy.pnl_pct < 0) {
+    const lossCooldownHours = Math.max(1, Number(config.management.repeatDeployCooldownHours ?? 6));
+    const lossCooldownScope = String(config.management.repeatDeployCooldownScope || "token").toLowerCase();
+    const reason = `loss close (PnL ${lastDeploy.pnl_pct.toFixed(2)}%)`;
+    if (lossCooldownScope === "pool" || lossCooldownScope === "both" || !entry.base_mint) {
+      const poolCooldownUntil = setPoolCooldown(entry, lossCooldownHours, reason);
+      log("pool-memory", `Loss cooldown set for ${entry.name} until ${poolCooldownUntil} (${reason})`);
+    }
+    if ((lossCooldownScope === "token" || lossCooldownScope === "both") && entry.base_mint) {
+      const mintCooldownUntil = setBaseMintCooldown(db, entry.base_mint, lossCooldownHours, reason);
+      if (mintCooldownUntil) {
+        log("pool-memory", `Loss cooldown set for ${entry.base_mint.slice(0, 8)} until ${mintCooldownUntil} (${reason})`);
+      }
+    }
+  }
+
   if (config.management.repeatDeployCooldownEnabled) {
     const triggerCount = Math.max(1, Number(config.management.repeatDeployCooldownTriggerCount ?? 3));
     const cooldownHours = Math.max(0, Number(config.management.repeatDeployCooldownHours ?? 12));
