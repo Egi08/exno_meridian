@@ -89,7 +89,7 @@ let _screeningLastTriggered = 0; // epoch ms — prevents management from spammi
 let _pollTriggeredAt = 0; // epoch ms — cooldown for poller-triggered management
 const _peakConfirmTimers = new Map();
 const _trailingDropConfirmTimers = new Map();
-const TRAILING_PEAK_CONFIRM_DELAY_MS = 15_000;
+const TRAILING_PEAK_CONFIRM_DELAY_MS = 10_000; // Reduced from 15s to 10s for faster trailing TP
 const TRAILING_PEAK_CONFIRM_TOLERANCE = 0.85;
 const TRAILING_DROP_CONFIRM_DELAY_MS = 15_000;
 const TRAILING_DROP_CONFIRM_TOLERANCE_PCT = 1.0;
@@ -924,8 +924,25 @@ function getDeterministicCloseRule(position, managementConfig) {
     return false;
   })();
 
-  if (!pnlSuspect && position.pnl_pct != null && position.pnl_pct <= managementConfig.stopLossPct) {
-    return { action: "CLOSE", rule: 1, reason: "stop loss" };
+  // Volatility-based stop loss: tighter SL for high-volatility tokens
+  let effectiveStopLoss = managementConfig.stopLossPct;
+  if (managementConfig.volatilityStopLossEnabled && tracked?.volatility != null) {
+    const vol = tracked.volatility;
+    const thresholds = managementConfig.volatilityStopLossThresholds;
+    if (vol >= thresholds.high.volatility) {
+      effectiveStopLoss = thresholds.high.stopLoss;
+    } else if (vol >= thresholds.medium.volatility) {
+      effectiveStopLoss = thresholds.medium.stopLoss;
+    } else if (vol >= thresholds.low.volatility) {
+      effectiveStopLoss = thresholds.low.stopLoss;
+    }
+    if (effectiveStopLoss !== managementConfig.stopLossPct) {
+      log("state", `[Volatility SL] ${position.pair}: vol=${vol.toFixed(2)} → SL adjusted to ${effectiveStopLoss}% (default: ${managementConfig.stopLossPct}%)`);
+    }
+  }
+
+  if (!pnlSuspect && position.pnl_pct != null && position.pnl_pct <= effectiveStopLoss) {
+    return { action: "CLOSE", rule: 1, reason: `stop loss (volatility-adjusted: ${effectiveStopLoss}%)` };
   }
   // Uncapped-runner: when trailing TP is enabled it manages exits dynamically (tightening
   // giveback as the peak grows), so a fixed hard TP cap would defeat letting winners run.

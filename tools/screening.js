@@ -109,6 +109,10 @@ function getRawPoolScreeningRejectReason(pool, s) {
   if (volume == null || volume < s.minVolume) return `volume ${volume ?? "unknown"} below minVolume ${s.minVolume}`;
   if (tvl == null || tvl < s.minTvl) return `TVL ${tvl ?? "unknown"} below minTvl ${s.minTvl}`;
   if (s.maxTvl != null && tvl > s.maxTvl) return `TVL ${tvl} above maxTvl ${s.maxTvl}`;
+  // Slippage protection: ensure pool has enough liquidity for our trade size
+  if (s.minPoolLiquidity != null && tvl != null && tvl < s.minPoolLiquidity) {
+    return `pool liquidity $${tvl} below minPoolLiquidity $${s.minPoolLiquidity} (slippage protection)`;
+  }
   if (binStep == null || binStep < s.minBinStep) return `bin_step ${binStep ?? "unknown"} below minBinStep ${s.minBinStep}`;
   if (binStep > s.maxBinStep) return `bin_step ${binStep} above maxBinStep ${s.maxBinStep}`;
   if (feeActiveTvlRatio == null || feeActiveTvlRatio < s.minFeeActiveTvlRatio) {
@@ -146,6 +150,17 @@ function getRawPoolScreeningRejectReason(pool, s) {
     const minCreatedAt = Date.now() - s.maxTokenAgeHours * 3_600_000;
     if (createdAt == null || createdAt < minCreatedAt) return `token age above maxTokenAgeHours ${s.maxTokenAgeHours}`;
   }
+  
+  // Post-pump avoidance: skip tokens that have already pumped too much
+  const price24h = numeric(pool?.price_change_24h_pct);
+  if (s.max24hPriceChange != null && price24h != null && price24h > s.max24hPriceChange) {
+    return `24h price change ${price24h.toFixed(1)}% above max24hPriceChange ${s.max24hPriceChange}% (post-pump avoidance)`;
+  }
+  const price6h = numeric(pool?.price_change_6h_pct);
+  if (s.max6hPriceChange != null && price6h != null && price6h > s.max6hPriceChange) {
+    return `6h price change ${price6h.toFixed(1)}% above max6hPriceChange ${s.max6hPriceChange}% (post-pump avoidance)`;
+  }
+  
   return null;
 }
 

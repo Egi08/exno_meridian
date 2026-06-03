@@ -243,10 +243,14 @@ export function resolvePendingPeak(position_address, currentPnlPct, toleranceRat
   pos.pending_peak_pnl_pct = null;
   pos.pending_peak_started_at = null;
 
-  if (currentPnlPct != null && currentPnlPct >= pendingPeak * toleranceRatio) {
+  // Accept peak if recheck is still positive OR above 50% of pending peak (less strict for volatile tokens)
+  const isStillPositive = currentPnlPct != null && currentPnlPct > 0;
+  const isAboveHalfPeak = currentPnlPct != null && currentPnlPct >= pendingPeak * 0.5;
+  
+  if (isStillPositive || isAboveHalfPeak) {
     pos.peak_pnl_pct = Math.max(pos.peak_pnl_pct ?? 0, pendingPeak, currentPnlPct);
     save(state);
-    log("state", `Position ${position_address} peak PnL confirmed at ${pos.peak_pnl_pct.toFixed(2)}% after recheck`);
+    log("state", `Position ${position_address} peak PnL confirmed at ${pos.peak_pnl_pct.toFixed(2)}% after recheck (positive or >50% peak)`);
     return { confirmed: true, peak: pos.peak_pnl_pct };
   }
 

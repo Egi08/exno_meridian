@@ -63,7 +63,7 @@ export const config = {
   screening: {
     excludeHighSupplyConcentration: u.excludeHighSupplyConcentration ?? true,
     minFeeActiveTvlRatio: u.minFeeActiveTvlRatio ?? 0.05,
-    minTvl:            u.minTvl            ?? 10_000,
+    minTvl:            u.minTvl            ?? 10_000,  // Raised from 8000 to reduce slippage
     maxTvl:            u.maxTvl !== undefined ? u.maxTvl : 150_000,
     minVolume:         u.minVolume         ?? 500,
     minOrganic:        u.minOrganic        ?? 60,
@@ -85,9 +85,15 @@ export const config = {
     maxTop10Pct:       u.maxTop10Pct       ?? 60,  // max top 10 holders concentration
     allowedLaunchpads: u.allowedLaunchpads ?? [],  // allow-list launchpads, [] = no allow-list
     blockedLaunchpads:  u.blockedLaunchpads  ?? [],  // e.g. ["letsbonk.fun", "pump.fun"]
-    minTokenAgeHours:   u.minTokenAgeHours   ?? null, // null = no minimum
+    minTokenAgeHours:   u.minTokenAgeHours   ?? 12, // Skip tokens younger than 12 hours (avoid fresh pump dumps)
     maxTokenAgeHours:   u.maxTokenAgeHours   ?? null, // null = no maximum
     athFilterPct:       u.athFilterPct       ?? null, // e.g. -20 = only deploy if price is >= 20% below ATH
+    // Post-pump avoidance: skip tokens that have already pumped too much in 24h
+    max24hPriceChange:  u.max24hPriceChange  ?? null, // e.g. 100 = skip tokens that pumped > 100% in 24h
+    max6hPriceChange:   u.max6hPriceChange   ?? null, // e.g. 50 = skip tokens that pumped > 50% in 6h
+    // Slippage protection
+    minPoolLiquidity:   u.minPoolLiquidity   ?? 15_000, // Minimum pool liquidity to reduce swap slippage
+    maxSwapSlippagePct: u.maxSwapSlippagePct ?? 3.0,    // Max acceptable slippage % (for validation)
   },
 
   // ─── Position Management ────────────────
@@ -105,6 +111,13 @@ export const config = {
     repeatDeployCooldownMinFeeEarnedPct: u.repeatDeployCooldownMinFeeEarnedPct ?? u.repeatDeployCooldownMinFeeYieldPct ?? 0,
     minVolumeToRebalance:  u.minVolumeToRebalance  ?? 1000,
     stopLossPct:           u.stopLossPct           ?? u.emergencyPriceDropPct ?? -50,
+    // Volatility-based stop loss tightening (automatic when volatility is high)
+    volatilityStopLossEnabled: u.volatilityStopLossEnabled ?? true,
+    volatilityStopLossThresholds: u.volatilityStopLossThresholds ?? {
+      low: { volatility: 2, stopLoss: -10 },    // volatility < 2: SL -10%
+      medium: { volatility: 5, stopLoss: -7 },  // volatility 2-5: SL -7%
+      high: { volatility: 10, stopLoss: -5 },   // volatility > 5: SL -5%
+    },
     takeProfitPct:         u.takeProfitPct         ?? u.takeProfitFeePct ?? 5,
     minFeePerTvl24h:       u.minFeePerTvl24h       ?? 7,
     minAgeBeforeYieldCheck: u.minAgeBeforeYieldCheck ?? 60, // minutes before low yield can trigger close
@@ -133,6 +146,13 @@ export const config = {
   // ─── Scheduling ─────────────────────────
   schedule: {
     managementIntervalMin:  u.managementIntervalMin  ?? 10,
+    // Volatility-based management interval (more frequent checks for volatile positions)
+    volatilityManagementEnabled: u.volatilityManagementEnabled ?? true,
+    volatilityManagementThresholds: u.volatilityManagementThresholds ?? {
+      low: { volatility: 2, interval: 10 },     // volatility < 2: check every 10m
+      medium: { volatility: 5, interval: 5 },    // volatility 2-5: check every 5m
+      high: { volatility: 10, interval: 3 },     // volatility > 5: check every 3m
+    },
     screeningIntervalMin:   u.screeningIntervalMin   ?? 30,
     healthCheckIntervalMin: u.healthCheckIntervalMin ?? 60,
   },

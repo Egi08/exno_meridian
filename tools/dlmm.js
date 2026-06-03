@@ -10,7 +10,7 @@ import {
   VersionedTransaction,
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
-import { TOKEN_PROGRAM_ID } from "@solana/spl-token";
+import { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import BN from "bn.js";
 import bs58 from "bs58";
 import { config, computeDeployAmount, MIN_SAFE_BINS_BELOW } from "../config.js";
@@ -1765,31 +1765,62 @@ export async function claimFees({ position_address }) {
 
 // ─── Dust Cleanup Function ────────────────────────────────────
 async function cleanupDustTokens(wallet) {
-  const SOL_MINT = "So11111111111111111111111111111111111111112";
+  const SOL_MINT = "So11111111111111111111111111111111111111111";
   const connection = getConnection();
   const dustTokens = [];
   
   try {
-    // Get all token accounts
-    const tokenAccounts = await connection.getTokenAccountsByOwner(
-      wallet.publicKey,
-      { programId: TOKEN_PROGRAM_ID }
-    );
+    // Scan BOTH Token Program AND Token-2022 Program
+    const programs = [TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID];
+    const seen = new Set();
     
-    for (const { pubkey, account } of tokenAccounts.value) {
-      const data = account.data;
-      const amount = data.readBigUInt64LE(64);
-      const decimals = data[44];
-      const mint = new PublicKey(data.slice(0, 32));
-      const balance = Number(amount) / Math.pow(10, decimals);
-      
-      // Consider tokens with balance > 0.001 as dust to clean
-      if (balance > 0.001 && mint.toString() !== SOL_MINT) {
-        dustTokens.push({
-          mint: mint.toString(),
-          balance: balance,
-          decimals: decimals,
-        });
+    for (const programId of programs) {
+      try {
+        const tokenAccounts = await connection.getTokenAccountsByOwner(
+          wallet.publicKey,
+          { programId }
+        );
+        
+        for (const { pubkey, account } of tokenAccounts.value) {
+          const data = account.data;
+          const mint = new PublicKey(data.slice(0, 32));
+          const mintStr = mint.toString();
+          
+          if (seen.has(mintStr)) continue;
+          if (mintStr === SOL_MINT) continue;
+          
+          seen.add(mintStr);
+          
+          const amount = data.readBigUInt64LE(64);
+          const decimals = data[44];
+          const balance = Number(amount) / Math.pow(10, decimals);
+          
+          if (balance > 0) {
+            dustTokens.push({ mint: mintStr, balance, decimals, program: programId.toString() === TOKEN_2022_PROGRAM_ID.toString() ? "token2022" : "spl" });
+          }
+        }
+      } catch (e) {
+        log("dust_warn", `Failed to scan ${programId.toString().slice(0,8)}: ${e.message}`);
+      }
+    }
+    
+    // Fallback: also check via Helius API for tokens RPC might miss
+    const heliusKey = process.env.HELIUS_API_KEY;
+    if (heliusKey) {
+      try {
+        const res = await fetch(`https://api.helius.xyz/v1/wallet/${wallet.publicKey.toString()}/balances?api-key=${heliusKey}`);
+        if (res.ok) {
+          const balData = await res.json();
+          for (const item of (balData.balances || [])) {
+            if (item.mint === SOL_MINT) continue;
+            if (seen.has(item.mint)) continue;
+            if (item.balance > 0) {
+              dustTokens.push({ mint: item.mint, balance: item.balance, decimals: item.decimals, program: "helius" });
+            }
+          }
+        }
+      } catch (e) {
+        log("dust_warn", `Helius balance fallback failed: ${e.message}`);
       }
     }
     
@@ -1798,12 +1829,12 @@ async function cleanupDustTokens(wallet) {
       return { cleaned: 0, total_sol: 0 };
     }
     
-    log("dust", `Found ${dustTokens.length} dust token(s) to clean`);
+    log("dust", `Found ${dustTokens.length} dust token(s) to clean: ${dustTokens.map(t => `${t.mint.slice(0,8)}...=${t.balance.toFixed(6)} (${t.program})`).join(", ")}`);
     let totalSolReceived = 0;
     
     for (const token of dustTokens) {
       try {
-        log("dust", `Swapping ${token.balance.toFixed(6)} of ${token.mint.slice(0, 8)}...`);
+        log("dust", `Swapping ${token.balance.toFixed(6)} of ${token.mint.slice(0, 8)}... (${token.program})`);
         const result = await swapToken({
           input_mint: token.mint,
           output_mint: SOL_MINT,
@@ -1812,7 +1843,7 @@ async function cleanupDustTokens(wallet) {
         
         if (result.success) {
           totalSolReceived += result.output_amount || 0;
-          log("dust", `Swapped ${token.mint.slice(0, 8)} → SOL`);
+          log("dust", `Swapped ${token.mint.slice(0, 8)} → ${result.output_amount?.toFixed(6) || "?"} SOL`);
         } else {
           log("dust_warn", `Failed to swap ${token.mint.slice(0, 8)}: ${result.error}`);
         }
@@ -2019,8 +2050,10 @@ export async function closePosition({ position_address, reason }) {
 
       recordClose(position_address, reason || "agent decision");
     
-    // Clean up dust tokens after close
+    // Wait 5s for close txs to settle, then clean up dust tokens
     try {
+      log("close", "Waiting 5s for close txs to settle before dust cleanup...");
+      await new Promise((resolve) => setTimeout(resolve, 5000));
       log("close", "Starting dust cleanup...");
       const dustResult = await cleanupDustTokens(wallet);
       if (dustResult.cleaned > 0) {
@@ -2271,8 +2304,10 @@ export async function closePosition({ position_address, reason }) {
 
     recordClose(position_address, reason || "agent decision");
     
-    // Clean up dust tokens after close
+    // Wait 5s for close txs to settle, then clean up dust tokens
     try {
+      log("close", "Waiting 5s for close txs to settle before dust cleanup...");
+      await new Promise((resolve) => setTimeout(resolve, 5000));
       log("close", "Starting dust cleanup...");
       const dustResult = await cleanupDustTokens(wallet);
       if (dustResult.cleaned > 0) {
