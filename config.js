@@ -127,6 +127,7 @@ export const config = {
     minBinsBelow: strategyMinBinsBelow,
     maxBinsBelow: strategyMaxBinsBelow,
     defaultBinsBelow: strategyDefaultBinsBelow,
+    binsAboveRatio: numericConfig(u.binsAboveRatio) ?? 0.4,
   },
 
   // ─── Scheduling ─────────────────────────

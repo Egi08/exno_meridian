@@ -431,6 +431,24 @@ export function evolveThresholds(perfData, config) {
 
   if (Object.keys(changes).length === 0) return { changes: {}, rationale: {} };
 
+  // ── Safety caps: prevent evolveThresholds from making filters too strict ──
+  const EVOLVE_CAPS = {
+    minFeeTvlRatio: 0.15,   // was going up to 0.5 — cap at 0.15
+    minOrganic: 65,          // was going up to 90 — cap at 65
+    maxVolatility: 3.0,      // don't go below 3.0
+  };
+  for (const [key, cap] of Object.entries(EVOLVE_CAPS)) {
+    if (changes[key] != null) {
+      if (key === 'maxVolatility' && changes[key] < cap) {
+        log("evolve", `Capped ${key}: ${changes[key]} → ${cap} (min floor)`);
+        changes[key] = cap;
+      } else if (key !== 'maxVolatility' && changes[key] > cap) {
+        log("evolve", `Capped ${key}: ${changes[key]} → ${cap} (max ceiling)`);
+        changes[key] = cap;
+      }
+    }
+  }
+
   // ── Persist changes to user-config.json ───────────────────────
   let userConfig = {};
   if (fs.existsSync(USER_CONFIG_PATH)) {

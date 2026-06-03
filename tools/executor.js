@@ -595,6 +595,32 @@ export async function executeTool(name, args) {
     }
   }
 
+  // ─── Pre-deploy: enforce bins_above ratio ──
+  if (name === "deploy_position") {
+    const binsBelow = Number(args.bins_below) || 0;
+    const binsAbove = Number(args.bins_above) || 0;
+    if (binsBelow > 0 && binsAbove === 0) {
+      const ratio = config.strategy?.binsAboveRatio ?? 0.4;
+      const newAbove = Math.max(5, Math.round(binsBelow * ratio));
+      args.bins_above = newAbove;
+      log("executor", `Pre-deploy: forced bins_above=${newAbove} (${ratio*100}% of ${binsBelow}) — was 0`);
+    }
+  }
+
+  // ─── Pre-close: claim unclaimed fees ──────
+  if (name === "close_position" && (args.position_address || args.pool_address)) {
+    try {
+      const posAddr = args.position_address;
+      if (posAddr) {
+        log("executor", `Pre-close: claiming fees for ${posAddr.slice(0, 8)}...`);
+        await claimFees({ position_address: posAddr });
+        log("executor", `Pre-close: fees claimed successfully`);
+      }
+    } catch (e) {
+      log("executor_warn", `Pre-close fee claim failed (non-fatal): ${e.message}`);
+    }
+  }
+
   // ─── Execute ──────────────────────────────
   try {
     const result = await fn(args);
@@ -622,20 +648,45 @@ export async function executeTool(name, args) {
           if (poolAddr) addPoolNote({ pool_address: poolAddr, note: `Closed: low yield (fee/TVL below threshold) at ${new Date().toISOString().slice(0,10)}` }).catch?.(() => {});
         }
         // Auto-swap base token back to SOL unless user said to hold
+        // Wait for transaction confirmation before checking balance
         if (!args.skip_swap && result.base_mint) {
+          const DUST_THRESHOLD_USD = 0.01;
+          for (let attempt = 1; attempt <= 2; attempt++) {
+            try {
+              if (attempt > 1) await new Promise(r => setTimeout(r, 5000));
+              else await new Promise(r => setTimeout(r, 3000));
+              const balances = await getWalletBalances({});
+              const token = balances.tokens?.find(t => t.mint === result.base_mint);
+              if (token && token.usd >= DUST_THRESHOLD_USD) {
+                log("executor", `Auto-swapping ${token.symbol || result.base_mint.slice(0, 8)} ($${token.usd.toFixed(4)}) back to SOL (attempt ${attempt})`);
+                const swapResult = await swapToken({ input_mint: result.base_mint, output_mint: "SOL", amount: token.balance });
+                result.auto_swapped = true;
+                result.auto_swap_note = `Base token already auto-swapped back to SOL (${token.symbol || result.base_mint.slice(0, 8)} → SOL). Do NOT call swap_token again.`;
+                if (swapResult?.amount_out) result.sol_received = swapResult.amount_out;
+                break;
+              } else if (attempt === 2) {
+                log("executor", `No remaining ${result.base_mint.slice(0, 8)} token found after 2 attempts — clean close`);
+              }
+            } catch (e) {
+              log("executor_warn", `Auto-swap attempt ${attempt} failed: ${e.message}`);
+            }
+          }
+          // Final sweep: swap ALL non-SOL tokens back to SOL (catch any dust)
           try {
-            const balances = await getWalletBalances({});
-            const token = balances.tokens?.find(t => t.mint === result.base_mint);
-            if (token && token.usd >= 0.10) {
-              log("executor", `Auto-swapping ${token.symbol || result.base_mint.slice(0, 8)} ($${token.usd.toFixed(2)}) back to SOL`);
-              const swapResult = await swapToken({ input_mint: result.base_mint, output_mint: "SOL", amount: token.balance });
-              // Tell the model the swap already happened so it doesn't call swap_token again
-              result.auto_swapped = true;
-              result.auto_swap_note = `Base token already auto-swapped back to SOL (${token.symbol || result.base_mint.slice(0, 8)} → SOL). Do NOT call swap_token again.`;
-              if (swapResult?.amount_out) result.sol_received = swapResult.amount_out;
+            await new Promise(r => setTimeout(r, 2000));
+            const finalBalances = await getWalletBalances({});
+            for (const t of finalBalances.tokens || []) {
+              if (t.usd >= DUST_THRESHOLD_USD && t.mint !== "So11111111111111111111111111111111111111112") {
+                try {
+                  log("executor", `Sweep: swapping dust ${t.symbol || t.mint.slice(0, 8)} ($${t.usd.toFixed(4)}) → SOL`);
+                  await swapToken({ input_mint: t.mint, output_mint: "SOL", amount: t.balance });
+                } catch (e) {
+                  log("executor_warn", `Sweep swap failed for ${t.mint.slice(0, 8)}: ${e.message}`);
+                }
+              }
             }
           } catch (e) {
-            log("executor_warn", `Auto-swap after close failed: ${e.message}`);
+            log("executor_warn", `Final sweep failed: ${e.message}`);
           }
         }
       } else if (name === "claim_fees" && config.management.autoSwapAfterClaim && result.base_mint) {
