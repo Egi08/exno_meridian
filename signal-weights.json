@@ -1,0 +1,54 @@
+{
+  "weights": {
+    "organic_score": 1,
+    "fee_tvl_ratio": 0.95,
+    "volume": 1,
+    "mcap": 1.05,
+    "holder_count": 0.95,
+    "smart_wallets_present": 1,
+    "narrative_quality": 1,
+    "study_win_rate": 1,
+    "hive_consensus": 1,
+    "volatility": 1.05
+  },
+  "last_recalc": "2026-06-03T13:32:18.467Z",
+  "recalc_count": 1,
+  "history": [
+    {
+      "timestamp": "2026-06-03T13:32:18.467Z",
+      "changes": [
+        {
+          "signal": "volatility",
+          "from": 1,
+          "to": 1.05,
+          "lift": 0.169,
+          "action": "boosted"
+        },
+        {
+          "signal": "mcap",
+          "from": 1,
+          "to": 1.05,
+          "lift": 0.087,
+          "action": "boosted"
+        },
+        {
+          "signal": "fee_tvl_ratio",
+          "from": 1,
+          "to": 0.95,
+          "lift": -0.157,
+          "action": "decayed"
+        },
+        {
+          "signal": "holder_count",
+          "from": 1,
+          "to": 0.95,
+          "lift": -0.216,
+          "action": "decayed"
+        }
+      ],
+      "window_size": 15,
+      "win_count": 10,
+      "loss_count": 5
+    }
+  ]
+}

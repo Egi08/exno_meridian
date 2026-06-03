@@ -1,0 +1,194 @@
+[2026-05-28T22:54:31.168Z] [STRATEGY] Preloaded default strategies
+[2026-05-28T22:54:31.169Z] [STARTUP] DLMM LP Agent starting...
+[2026-05-28T22:54:31.169Z] [STARTUP] Mode: DRY RUN
+[2026-05-28T22:54:31.169Z] [STARTUP] Model: kr/claude-opus-4.7-thinking
+[2026-05-28T22:54:31.169Z] [HIVEMIND] Generated agentId agt_21e9a3e588e99be5d1e095ac
+[2026-05-28T22:54:31.209Z] [INIT] Wallet: FaaEGARjznSoUnGQAF18wFrfA6pZyvHDUoUy58wHFE2p
+[2026-05-28T22:54:31.210Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T22:54:31.513Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T22:54:40.852Z] [HIVEMIND_WARN] Lesson pull failed: Invalid HiveMind API key
+[2026-05-28T22:54:40.853Z] [HIVEMIND_WARN] Preset pull failed: Invalid HiveMind API key
+[2026-05-28T22:54:40.854Z] [HIVEMIND_WARN] Agent register failed: Invalid HiveMind API key
+[2026-05-28T22:54:42.279Z] [OKX] advanced-info unavailable for 250-SOL (BUG9jJ6M)
+[2026-05-28T22:54:42.279Z] [OKX] price-info unavailable for 250-SOL (BUG9jJ6M)
+[2026-05-28T22:54:42.290Z] [OKX] advanced-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T22:54:42.290Z] [OKX] price-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T22:54:42.306Z] [CRON] Cycles started — management every 10m, screening every 30m
+[2026-05-28T22:54:42.306Z] [CRON] Missed briefing detected (last sent: never) — sending now
+[2026-05-28T22:54:42.306Z] [CRON] Starting morning briefing
+[2026-05-28T22:54:42.307Z] [TELEGRAM] Bot polling started
+[2026-05-28T22:54:46.109Z] [TELEGRAM] Bot commands registered
+[2026-05-28T22:55:33.477Z] [SHUTDOWN] Received SIGINT. Shutting down...
+[2026-05-28T22:55:33.776Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T22:55:33.777Z] [SHUTDOWN] Open positions at shutdown: 0
+[2026-05-28T23:22:16.858Z] [STARTUP] DLMM LP Agent starting...
+[2026-05-28T23:22:16.859Z] [STARTUP] Mode: DRY RUN
+[2026-05-28T23:22:16.859Z] [STARTUP] Model: kr/claude-opus-4.7-thinking
+[2026-05-28T23:22:16.902Z] [INIT] Wallet: FaaEGARjznSoUnGQAF18wFrfA6pZyvHDUoUy58wHFE2p
+[2026-05-28T23:22:16.902Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:22:17.226Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:22:17.276Z] [HIVEMIND_WARN] Lesson pull failed: Invalid HiveMind API key
+[2026-05-28T23:22:17.277Z] [HIVEMIND_WARN] Preset pull failed: Invalid HiveMind API key
+[2026-05-28T23:22:17.279Z] [HIVEMIND_WARN] Agent register failed: Invalid HiveMind API key
+[2026-05-28T23:22:17.318Z] [CRON] Cycles started — management every 10m, screening every 30m
+[2026-05-28T23:22:17.321Z] [TELEGRAM] Bot polling started
+[2026-05-28T23:22:17.858Z] [TELEGRAM] Bot commands registered
+[2026-05-28T23:22:52.499Z] [SHUTDOWN] Received SIGINT. Shutting down...
+[2026-05-28T23:22:52.846Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:22:52.846Z] [SHUTDOWN] Open positions at shutdown: 0
+[2026-05-28T23:34:26.647Z] [SHUTDOWN] Received SIGINT. Shutting down...
+[2026-05-28T23:34:26.669Z] [INIT] Wallet: FaaEGARjznSoUnGQAF18wFrfA6pZyvHDUoUy58wHFE2p
+[2026-05-28T23:34:26.991Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:34:26.992Z] [SHUTDOWN] Open positions at shutdown: 0
+[2026-05-28T23:35:56.004Z] [SHUTDOWN] Received SIGINT. Shutting down...
+[2026-05-28T23:35:56.033Z] [INIT] Wallet: FaaEGARjznSoUnGQAF18wFrfA6pZyvHDUoUy58wHFE2p
+[2026-05-28T23:35:56.354Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:35:56.354Z] [SHUTDOWN] Open positions at shutdown: 0
+[2026-05-28T23:38:44.848Z] [STARTUP] DLMM LP Agent starting...
+[2026-05-28T23:38:44.849Z] [STARTUP] Mode: DRY RUN
+[2026-05-28T23:38:44.849Z] [STARTUP] Model: kr/claude-opus-4.7-thinking
+[2026-05-28T23:38:44.867Z] [STARTUP] Non-TTY mode — starting cron cycles immediately.
+[2026-05-28T23:38:44.874Z] [CRON] Cycles started — management every 10m, screening every 30m
+[2026-05-28T23:38:44.876Z] [TELEGRAM] Bot polling started
+[2026-05-28T23:38:44.896Z] [INIT] Wallet: FaaEGARjznSoUnGQAF18wFrfA6pZyvHDUoUy58wHFE2p
+[2026-05-28T23:38:44.896Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:38:45.193Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:38:45.431Z] [TELEGRAM] Bot commands registered
+[2026-05-28T23:38:45.957Z] [CRON] Starting screening cycle [model: minimax/minimax-m2.5]
+[2026-05-28T23:38:45.958Z] [CRON] Computed deploy amount: 0.2 SOL (wallet: 0 SOL)
+[2026-05-28T23:38:47.464Z] [HIVEMIND_WARN] Lesson pull failed: Invalid HiveMind API key
+[2026-05-28T23:38:47.465Z] [HIVEMIND_WARN] Agent register failed: Invalid HiveMind API key
+[2026-05-28T23:38:47.466Z] [HIVEMIND_WARN] Preset pull failed: Invalid HiveMind API key
+[2026-05-28T23:38:47.732Z] [OKX] advanced-info unavailable for 250-SOL (BUG9jJ6M)
+[2026-05-28T23:38:47.732Z] [OKX] price-info unavailable for 250-SOL (BUG9jJ6M)
+[2026-05-28T23:38:47.737Z] [OKX] advanced-info unavailable for FCM-SOL (Hkpi2SkN)
+[2026-05-28T23:38:47.737Z] [OKX] price-info unavailable for FCM-SOL (Hkpi2SkN)
+[2026-05-28T23:38:49.278Z] [SIGNAL_WEIGHTS] Created signal-weights.json with default weights
+[2026-05-28T23:38:50.574Z] [AGENT] Step 1/20
+[2026-05-28T23:38:51.518Z] [ERROR] Agent loop error at step 0: 404 No active credentials for provider: minimax
+[2026-05-28T23:38:51.518Z] [CRON_ERROR] Screening cycle failed: 404 No active credentials for provider: minimax
+[2026-05-28T23:40:00.885Z] [CRON] Starting management cycle
+[2026-05-28T23:40:01.436Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:40:01.820Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:40:01.820Z] [CRON] No open positions — triggering screening cycle
+[2026-05-28T23:40:01.820Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:40:01.831Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:40:02.544Z] [CRON] Starting screening cycle [model: minimax/minimax-m2.5]
+[2026-05-28T23:40:02.545Z] [CRON] Computed deploy amount: 0.2 SOL (wallet: 0 SOL)
+[2026-05-28T23:40:07.245Z] [OKX] advanced-info unavailable for FCM-SOL (Hkpi2SkN)
+[2026-05-28T23:40:07.245Z] [OKX] price-info unavailable for FCM-SOL (Hkpi2SkN)
+[2026-05-28T23:40:07.294Z] [OKX] advanced-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T23:40:07.295Z] [OKX] price-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T23:40:07.381Z] [OKX] advanced-info unavailable for 250-SOL (BUG9jJ6M)
+[2026-05-28T23:40:07.381Z] [OKX] price-info unavailable for 250-SOL (BUG9jJ6M)
+[2026-05-28T23:40:09.656Z] [AGENT] Step 1/20
+[2026-05-28T23:40:10.496Z] [ERROR] Agent loop error at step 0: 404 No active credentials for provider: minimax
+[2026-05-28T23:40:10.497Z] [CRON_ERROR] Screening cycle failed: 404 No active credentials for provider: minimax
+[2026-05-28T23:40:20.087Z] [SHUTDOWN] Received SIGINT. Shutting down...
+[2026-05-28T23:40:20.410Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:40:20.410Z] [SHUTDOWN] Open positions at shutdown: 0
+[2026-05-28T23:40:20.594Z] [STARTUP] DLMM LP Agent starting...
+[2026-05-28T23:40:20.594Z] [STARTUP] Mode: DRY RUN
+[2026-05-28T23:40:20.594Z] [STARTUP] Model: kr/claude-opus-4.7-thinking
+[2026-05-28T23:40:20.618Z] [STARTUP] Non-TTY mode — starting cron cycles immediately.
+[2026-05-28T23:40:20.626Z] [CRON] Cycles started — management every 10m, screening every 30m
+[2026-05-28T23:40:20.627Z] [TELEGRAM] Bot polling started
+[2026-05-28T23:40:20.649Z] [INIT] Wallet: FaaEGARjznSoUnGQAF18wFrfA6pZyvHDUoUy58wHFE2p
+[2026-05-28T23:40:20.649Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:40:20.698Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:40:21.019Z] [HIVEMIND_WARN] Lesson pull failed: Invalid HiveMind API key
+[2026-05-28T23:40:21.020Z] [HIVEMIND_WARN] Preset pull failed: Invalid HiveMind API key
+[2026-05-28T23:40:21.021Z] [HIVEMIND_WARN] Agent register failed: Invalid HiveMind API key
+[2026-05-28T23:40:21.176Z] [TELEGRAM] Bot commands registered
+[2026-05-28T23:40:21.390Z] [CRON] Starting screening cycle [model: minimax/minimax-m2.5]
+[2026-05-28T23:40:21.390Z] [CRON] Computed deploy amount: 0.2 SOL (wallet: 0 SOL)
+[2026-05-28T23:40:51.384Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:40:51.688Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:44:37.312Z] [SHUTDOWN] Received SIGINT. Shutting down...
+[2026-05-28T23:44:37.601Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:44:37.601Z] [SHUTDOWN] Open positions at shutdown: 0
+[2026-05-28T23:44:37.711Z] [STARTUP] DLMM LP Agent starting...
+[2026-05-28T23:44:37.714Z] [STARTUP] Mode: DRY RUN
+[2026-05-28T23:44:37.714Z] [STARTUP] Model: kr/claude-opus-4.7-thinking
+[2026-05-28T23:44:37.744Z] [STARTUP] Non-TTY mode — starting cron cycles immediately.
+[2026-05-28T23:44:37.752Z] [CRON] Cycles started — management every 10m, screening every 30m
+[2026-05-28T23:44:37.753Z] [TELEGRAM] Bot polling started
+[2026-05-28T23:44:37.773Z] [INIT] Wallet: FaaEGARjznSoUnGQAF18wFrfA6pZyvHDUoUy58wHFE2p
+[2026-05-28T23:44:37.773Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:44:37.811Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:44:38.130Z] [HIVEMIND_WARN] Lesson pull failed: Invalid HiveMind API key
+[2026-05-28T23:44:38.132Z] [HIVEMIND_WARN] Preset pull failed: Invalid HiveMind API key
+[2026-05-28T23:44:38.141Z] [HIVEMIND_WARN] Agent register failed: Invalid HiveMind API key
+[2026-05-28T23:44:38.312Z] [TELEGRAM] Bot commands registered
+[2026-05-28T23:44:38.581Z] [CRON] Starting screening cycle [model: kr/claude-opus-4.7-thinking]
+[2026-05-28T23:44:38.582Z] [CRON] Computed deploy amount: 0.2 SOL (wallet: 0 SOL)
+[2026-05-28T23:44:39.794Z] [OKX] advanced-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T23:44:39.794Z] [OKX] price-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T23:44:39.840Z] [OKX] advanced-info unavailable for 250-SOL (BUG9jJ6M)
+[2026-05-28T23:44:39.841Z] [OKX] price-info unavailable for 250-SOL (BUG9jJ6M)
+[2026-05-28T23:44:41.496Z] [AGENT] Step 1/20
+[2026-05-28T23:44:59.496Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:44:59.824Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:44:59.824Z] [SAFETY_BLOCK] deploy_position blocked: Amount 0.2 SOL is below the minimum deploy amount (0.2037 SOL). Use at least 0.2037 SOL.
+[2026-05-28T23:44:59.824Z] [AGENT] Step 2/20
+[2026-05-28T23:45:11.764Z] [AGENT] Final answer reached
+[2026-05-28T23:45:11.765Z] [AGENT] ⛔ NO DEPLOY
+
+Cycle finished with no valid entry.
+
+BEST LOOKING CANDIDATE
+ชั้ง-SOL
+
+WHY SKIPPED
+Goal deploy amount is 0.2 SOL but the system minimum is 0.2037 SOL, so the deploy was blocked. Wallet also shows 0.000 SOL available, so even bumping to the minimum would not clear. Cannot honor the "deploy exactly 0.2 SOL" rule under current constraints.
+
+REJECTED
+- 250-SOL: fees=16.32 SOL, below the 30 SOL hard gate (bundled/scam risk).
+- ชั้ง-SOL: fundamentals deployable (fee/TVL 0.2189, fees 143 SOL, specific viral narrative), but blocked by min-deploy threshold and empty wallet.
+[2026-05-28T23:45:52.596Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:45:52.895Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:47:04.670Z] [SHUTDOWN] Received SIGINT. Shutting down...
+[2026-05-28T23:47:04.969Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:47:04.969Z] [SHUTDOWN] Open positions at shutdown: 0
+[2026-05-28T23:47:05.186Z] [STARTUP] DLMM LP Agent starting...
+[2026-05-28T23:47:05.186Z] [STARTUP] Mode: DRY RUN
+[2026-05-28T23:47:05.186Z] [STARTUP] Model: kr/claude-opus-4.7-thinking
+[2026-05-28T23:47:05.197Z] [STARTUP] Non-TTY mode — starting cron cycles immediately.
+[2026-05-28T23:47:05.205Z] [CRON] Cycles started — management every 10m, screening every 30m
+[2026-05-28T23:47:05.213Z] [TELEGRAM] Bot polling started
+[2026-05-28T23:47:05.233Z] [INIT] Wallet: FaaEGARjznSoUnGQAF18wFrfA6pZyvHDUoUy58wHFE2p
+[2026-05-28T23:47:05.234Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:47:05.273Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:47:05.607Z] [HIVEMIND_WARN] Agent register failed: Invalid HiveMind API key
+[2026-05-28T23:47:05.776Z] [TELEGRAM] Bot commands registered
+[2026-05-28T23:47:06.029Z] [CRON] Starting screening cycle [model: kr/claude-opus-4.7-thinking]
+[2026-05-28T23:47:06.030Z] [CRON] Computed deploy amount: 0.2 SOL (wallet: 0 SOL)
+[2026-05-28T23:47:07.115Z] [OKX] advanced-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T23:47:07.115Z] [OKX] price-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T23:47:08.237Z] [AGENT] Step 1/20
+[2026-05-28T23:47:36.911Z] [AGENT] Step 2/20
+[2026-05-28T23:47:50.910Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:47:51.204Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:47:51.205Z] [SAFETY_BLOCK] deploy_position blocked: Amount 0.2 SOL is below the minimum deploy amount (0.2037 SOL). Use at least 0.2037 SOL.
+[2026-05-28T23:47:51.205Z] [AGENT] Step 3/20
+[2026-05-28T23:48:04.922Z] [ERROR] Failed to parse args for get_wallet_balance: Unexpected end of json string at position 0
+[2026-05-28T23:48:04.922Z] [AGENT] Step 4/20
+[2026-05-28T23:48:07.221Z] [ERROR] Agent loop error at step 3: 500 status code (no body)
+[2026-05-28T23:48:07.221Z] [CRON_ERROR] Screening cycle failed: 500 status code (no body)
+[2026-05-28T23:50:00.226Z] [CRON] Starting management cycle
+[2026-05-28T23:50:00.788Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:50:01.099Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:50:01.099Z] [CRON] No open positions — triggering screening cycle
+[2026-05-28T23:50:01.099Z] [POSITIONS] Fetching portfolio via Meteora portfolio API...
+[2026-05-28T23:50:01.112Z] [POSITIONS] Found 0 pool(s) with open positions
+[2026-05-28T23:50:01.919Z] [CRON] Starting screening cycle [model: kr/claude-opus-4.7-thinking]
+[2026-05-28T23:50:01.919Z] [CRON] Computed deploy amount: 0.2 SOL (wallet: 0 SOL)
+[2026-05-28T23:50:09.631Z] [OKX] advanced-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T23:50:09.631Z] [OKX] price-info unavailable for ชั้ง-SOL (2kBH6UcR)
+[2026-05-28T23:50:09.664Z] [OKX] advanced-info unavailable for Aliens-SOL (F5tfztTn)
+[2026-05-28T23:50:09.665Z] [OKX] price-info unavailable for Aliens-SOL (F5tfztTn)
+[2026-05-28T23:50:11.155Z] [AGENT] Step 1/20
+[2026-05-28T23:50:40.928Z] [ERROR] Failed to parse args for get_wallet_balance: Unexpected end of json string at position 0
+[2026-05-28T23:50:40.928Z] [AGENT] Step 2/20
+[2026-05-28T23:50:43.323Z] [ERROR] Agent loop error at step 1: 500 status code (no body)
+[2026-05-28T23:50:43.324Z] [CRON_ERROR] Screening cycle failed: 500 status code (no body)

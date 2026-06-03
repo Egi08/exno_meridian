@@ -1,0 +1,17 @@
+[2026-06-01T03:25:48.591Z] [STARTUP] DLMM LP Agent starting...
+[2026-06-01T03:25:48.592Z] [STARTUP] Mode: DRY RUN
+[2026-06-01T03:25:48.592Z] [STARTUP] Model: mimo-v2.5-pro
+[2026-06-01T03:25:48.592Z] [STARTUP] Non-TTY mode — starting cron cycles immediately.
+[2026-06-01T03:25:48.607Z] [CRON] Cycles started — management every 10m, screening every 30m
+[2026-06-01T03:25:48.607Z] [CRON] Missed briefing detected (last sent: 2026-05-31) — sending now
+[2026-06-01T03:25:48.607Z] [CRON] Starting morning briefing
+[2026-06-01T03:25:48.621Z] [TELEGRAM] Bot polling started
+[2026-06-01T03:25:49.039Z] [TELEGRAM_ERROR] sendMessage 400: {"ok":false,"error_code":400,"description":"Bad Request: can't parse entities: Unsupported start tag \"\" at byte offset 1019"}
+[2026-06-01T03:25:49.211Z] [TELEGRAM] Bot commands registered
+[2026-06-01T03:25:49.237Z] [CRON] Starting screening cycle [model: ag/gemini-3.5-flash-extra-low]
+[2026-06-01T03:25:49.237Z] [CRON] Computed deploy amount: 0.27 SOL (wallet: 0.972351 SOL)
+[2026-06-01T03:25:52.559Z] [OKX] advanced-info unavailable for DATBIHGAH-SOL (5vAExw5R)
+[2026-06-01T03:25:52.559Z] [OKX] price-info unavailable for DATBIHGAH-SOL (5vAExw5R)
+[2026-06-01T03:25:53.012Z] [SCREENING] Bot-holder filter: dropped DATBIHGAH-SOL — bots 32.17% > 30%
+[2026-06-01T03:26:33.781Z] [SHUTDOWN] Received SIGINT. Shutting down...
+[2026-06-01T03:26:33.782Z] [SHUTDOWN] Open positions at shutdown: 0
